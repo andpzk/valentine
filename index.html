@@ -1,74 +1,164 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="uk">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <link rel="stylesheet" href="styles.css">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Valentine's Proposal</title>
 </head>
-
 <body>
-    <div class="container">
+    <main class="container">
         <div class="Mainprompt">
-            <img class="image" src="images/cute.gif"></img>
-            <div class="text">
-              <h1 class="hh" id="name">Привіт, красуне!</h1>
-              <p class="pp" id="question">Ти будеш моєю Валентинкою? </p>
+            <img class="image" id="reaction" src="images/cute.gif" alt="">
+            <div class="text" aria-live="polite">
+                <h1 class="hh" id="name">Привіт, красуне!</h1>
+                <p class="pp" id="question">Ти будеш моєю Валентинкою?</p>
             </div>
             <div class="buttons">
-                <button class="button no" id="no-button" onclick="showMessage('No')">Ні</button>
-                <button class="button yes"  onclick="showMessage('Yes')" id="yesButton">Так</button>
+                <button type="button" class="button no" id="no-button">Ні</button>
+                <button type="button" class="button yes" id="yesButton">Так</button>
             </div>
         </div>
-    </div>
+    </main>
     <script>
+        const noButton = document.getElementById('no-button');
+        const yesButton = document.getElementById('yesButton');
+        const name = document.getElementById('name');
+        const question = document.getElementById('question');
+        const reaction = document.getElementById('reaction');
+        const preload = ['images/gun.gif', 'images/kiss.gif'].map(src => {
+            const img = new Image();
+            img.src = src;
+            return img;
+        });
+        let escaped = false;
+        let finished = false;
+        let lastEscape = -Infinity;
 
-      const button = document.getElementById('no-button');
+        function bounds() {
+            const vv = window.visualViewport;
+            const style = getComputedStyle(document.body);
+            const left = (vv ? vv.offsetLeft : 0) + parseFloat(style.paddingLeft);
+            const top = (vv ? vv.offsetTop : 0) + parseFloat(style.paddingTop);
+            const width = vv ? vv.width : document.documentElement.clientWidth;
+            const height = vv ? vv.height : document.documentElement.clientHeight;
+            return {
+                left, top,
+                right: (vv ? vv.offsetLeft : 0) + width - parseFloat(style.paddingRight),
+                bottom: (vv ? vv.offsetTop : 0) + height - parseFloat(style.paddingBottom)
+            };
+        }
 
-      // Add event listener for mouseenter event
-      button.addEventListener('mouseenter', function() {
-          showMessage('No')
-      });
+        function overlaps(x, y, w, h, rect, gap = 0) {
+            return x < rect.right + gap && x + w > rect.left - gap &&
+                   y < rect.bottom + gap && y + h > rect.top - gap;
+        }
 
-      function showMessage(response) {
-  if (response === "No") {
-    const noButton = document.getElementById("no-button");
-    const container = document.querySelector(".container");
-    const maxWidth = window.innerWidth - noButton.offsetWidth;
-    const maxHeight = window.innerHeight - noButton.offsetHeight;
+        function moveButton(point, old) {
+            const b = bounds();
+            const w = noButton.offsetWidth;
+            const h = noButton.offsetHeight;
+            const maxX = Math.max(b.left, b.right - w);
+            const maxY = Math.max(b.top, b.bottom - h);
+            const yes = yesButton.getBoundingClientRect();
+            const text = question.getBoundingClientRect();
+            const px = point ? point.clientX : old.left + old.width / 2;
+            const py = point ? point.clientY : old.top + old.height / 2;
+            const finger = {left: px - 32, right: px + 32, top: py - 32, bottom: py + 32};
+            let best = null;
+            let bestScore = -Infinity;
+            // Include a grid of candidates so a narrow screen still has good choices.
+            const candidates = [];
+            for (let i = 0; i < 60; i++) {
+                candidates.push([b.left + Math.random() * (maxX - b.left),
+                                 b.top + Math.random() * (maxY - b.top)]);
+            }
+            for (let i = 0; i <= 4; i++) {
+                for (let j = 0; j <= 4; j++) {
+                    candidates.push([b.left + (maxX - b.left) * i / 4,
+                                     b.top + (maxY - b.top) * j / 4]);
+                }
+            }
+            for (const [x, y] of candidates) {
+                const hitsYes = overlaps(x, y, w, h, yes, 12);
+                const hitsFinger = overlaps(x, y, w, h, finger);
+                const hitsOld = overlaps(x, y, w, h, old, 8);
+                const hitsText = overlaps(x, y, w, h, text, 8);
+                const distance = Math.hypot(x + w / 2 - px, y + h / 2 - py);
+                const score = -100000 * Number(hitsYes) - 10000 * Number(hitsFinger)
+                    - 3000 * Number(hitsOld) - 1000 * Number(hitsText)
+                    + Math.min(distance, 240) + Math.random() * 180;
+                if (score > bestScore) { bestScore = score; best = [x, y]; }
+            }
+            noButton.style.left = best[0] + 'px';
+            noButton.style.top = best[1] + 'px';
+        }
 
-    noButton.style.position = "absolute";
+        function escape(event, point = event) {
+            if (finished) return;
+            if (event.cancelable) event.preventDefault();
+            const old = noButton.getBoundingClientRect();
+            if (!escaped) {
+                escaped = true;
+                noButton.classList.add('escaping');
+                reaction.src = 'images/gun.gif';
+                question.textContent = 'Альо, ти що там задумала?';
+                name.hidden = true;
+            }
+            lastEscape = performance.now();
+            moveButton(point && typeof point.clientX === 'number' && event.type !== 'click' ? point : null, old);
+        }
 
-    document.getElementsByClassName("image")[0].src = "images/gun.gif";
+        if ('PointerEvent' in window) {
+            noButton.addEventListener('pointerenter', event => {
+                if (event.pointerType === 'mouse') escape(event);
+            });
+            noButton.addEventListener('pointerdown', event => {
+                if (event.pointerType !== 'mouse' || event.button === 0) escape(event);
+            }, { passive: false });
+        } else {
+            noButton.addEventListener('mouseenter', event => {
+                if (performance.now() - lastEscape > 400) escape(event);
+            });
+            noButton.addEventListener('touchstart', event => {
+                escape(event, event.changedTouches[0]);
+            }, { passive: false });
+        }
 
-    const randomX = Math.max(0, Math.floor(Math.random() * maxWidth));
-    const randomY = Math.max(0, Math.floor(Math.random() * maxHeight));
+        // A browser may still synthesize a click after a pointer event.
+        noButton.addEventListener('click', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (event.detail === 0 || performance.now() - lastEscape > 400) escape(event);
+        });
+        noButton.addEventListener('contextmenu', event => event.preventDefault());
 
-    noButton.style.left = randomX + "px";
-    noButton.style.top = randomY + "px";
+        function keepVisible() {
+            if (!escaped || finished) return;
+            const b = bounds();
+            const r = noButton.getBoundingClientRect();
+            if (r.left < b.left - 1 || r.top < b.top - 1 ||
+                r.right > b.right + 1 || r.bottom > b.bottom + 1 ||
+                overlaps(r.left, r.top, r.width, r.height, yesButton.getBoundingClientRect(), 8)) {
+                moveButton(null, r);
+            }
+        }
+        window.addEventListener('resize', keepVisible);
+        window.addEventListener('scroll', keepVisible, { passive: true });
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', keepVisible);
+            window.visualViewport.addEventListener('scroll', keepVisible);
+        }
 
-    document.getElementById("question").textContent =
-      "Альо, ти що там задумала?";
-    document.getElementById("name").style.display = "none";
-
-  }
-
-  if (response === "Yes") {
-    document.getElementById("name").remove();
-    document.getElementById("no-button").remove();
-
-    const yesMessage = document.getElementById("question");
-    yesMessage.textContent = "Ти моя бусінка 😘";
-    yesMessage.style.display = "block";
-    yesMessage.style.fontStyle = "normal";
-    document.getElementsByClassName("image")[0].src = "images/kiss.gif";
-
-    document.getElementById("yesButton").remove();
-  }
-}
+        yesButton.addEventListener('click', () => {
+            finished = true;
+            name.remove();
+            noButton.remove();
+            question.textContent = 'Ти моя бусінка 😘';
+            question.style.fontStyle = 'normal';
+            reaction.src = 'images/kiss.gif';
+            yesButton.remove();
+        });
     </script>
 </body>
-
 </html>

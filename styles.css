@@ -1,123 +1,73 @@
+* { box-sizing: border-box; }
+
 body {
-  margin-top: 100px;
-  background-color: #ffdde1;
-  display: flex;
-  justify-content: space-evenly;
-  height: 100vh;
   margin: 0;
-  background: url("images/image.jpg") repeat;
-  font-size: 35px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 12px;
+  padding-top: max(12px, env(safe-area-inset-top, 0px));
+  padding-right: max(12px, env(safe-area-inset-right, 0px));
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(12px, env(safe-area-inset-left, 0px));
+  display: flex;
+  background: #ffdde1 url("images/image.jpg") repeat;
   color: rgb(255, 0, 174);
-  height: 100vh;
-  position: fixed;
-  width: 100%;
-}
-.hh {
-  -webkit-text-stroke: 2px #71004f;
-  font-weight: 900;
-  font-size: 50px;
-}
-.pp {
-  -webkit-text-stroke: 2px #71004f;
-  font-size: 30px;
-  font-style: oblique;
-  font-weight: 800;
+  font-family: Georgia, "Times New Roman", serif;
 }
 
-body .container {
+.container {
   width: 100%;
-  height: 100%;
   display: flex;
   justify-content: center;
   align-items: center;
   text-align: center;
-  background-color: transparent;
-  border-radius: 10px;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
 }
 
+.Mainprompt { width: 100%; max-width: 900px; }
 .image {
-  height: calc(100vh - 600px);
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: clamp(100px, 40vh, 460px);
+  height: clamp(100px, 40dvh, 460px);
+  margin: 0 auto;
+  object-fit: contain;
 }
-
-.text {
-  height: 220px;
+.text { margin: 12px auto 20px; }
+.hh, .pp {
+  -webkit-text-stroke: clamp(0.7px, 0.2vw, 2px) #71004f;
+  overflow-wrap: break-word;
+  line-height: 1.2;
 }
-
-.buttons button {
+.hh { font-weight: 900; font-size: clamp(30px, 6vw, 60px); margin: 0 0 12px; }
+.pp { font-weight: 800; font-size: clamp(23px, 4.5vw, 40px); font-style: oblique; margin: 0; }
+.buttons { display: flex; justify-content: center; gap: 20px; }
+.button {
   background-color: #ff4d79;
   color: #fff;
   padding: 10px 30px;
-  border: none;
+  border: 0;
   border-radius: 10px;
-  margin: 10px;
-  font-size: 26px;
+  min-height: 48px;
+  min-width: 80px;
+  font: 26px Georgia, "Times New Roman", serif;
   cursor: pointer;
   position: relative;
-  font-family: serif; /* Change to a romantic cursive font */
+  margin: 0;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
 }
-
-.buttons button:hover {
-  background-color: #7c1f37;
+#no-button { touch-action: none; -webkit-touch-callout: none; }
+#no-button.escaping { position: fixed; z-index: 10; }
+@media (hover: hover) and (pointer: fine) {
+  .button:hover { background-color: #7c1f37; }
 }
-
-.buttons {
-  display: flex;
-  justify-content: center;
-  flex-direction: row;
-}
-
-#no-button {
-}
-
-.hidden-message {
-  display: none;
-  margin-top: 20px;
-}
-
-.button {
-  font-family: "Courier New", Courier, monospace;
-}
-
-@media (min-width: 576px) {
-  .pp {
-    font-size: 40px;
-  }
-
-  .hh {
-    font-size: 60px;
-  }
-}
-
-// Medium devices (tablets, 768px and up)
-@media (min-width: 768px) {
-  .pp {
-    font-size: 40px;
-  }
-
-  .hh {
-    font-size: 60px;
-  }
-}
-
-// Large devices (desktops, 992px and up)
-@media (min-width: 992px) {
-  .pp {
-    font-size: 40px;
-  }
-
-  .hh {
-    font-size: 60px;
-  }
-}
-
-// X-Large devices (large desktops, 1200px and up)
-@media (min-width: 1200px) {
-  .pp {
-    font-size: 40px;
-  }
-
-  .hh {
-    font-size: 60px;
-  }
+.button:focus-visible { outline: 3px solid #71004f; outline-offset: 3px; }
+@media (max-height: 500px) and (orientation: landscape) {
+  .image { height: clamp(65px, 34vh, 180px); height: clamp(65px, 34dvh, 180px); }
+  .text { margin: 6px auto 12px; }
+  .hh { font-size: 28px; margin-bottom: 6px; }
+  .pp { font-size: 23px; }
 }
